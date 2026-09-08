@@ -1,6 +1,7 @@
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import {
   tierAllowsMasterAdminActions,
+  tierAllowsKioskRecord,
   type AccessTier,
 } from "../../lib/auth/tiers";
 
@@ -34,6 +35,18 @@ export async function requireMasterAdminSession(
     !tierAllowsMasterAdminActions(session.tier as AccessTier)
   ) {
     throw new Error("Master Admin session required");
+  }
+  return session;
+}
+
+export async function requireKioskSession(
+  ctx: DbCtx,
+  token: string,
+  now: number,
+) {
+  const session = await getSessionByToken(ctx, token, now);
+  if (!session || !tierAllowsKioskRecord(session.tier as AccessTier)) {
+    throw new Error("Kiosk session required");
   }
   return session;
 }
