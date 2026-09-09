@@ -1,13 +1,12 @@
-import type { MutationCtx, QueryCtx } from "./_generated/server";
-import type { Id } from "./_generated/dataModel";
-import { requireLeague } from "./lib/leagues";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
+import type { Id } from "../_generated/dataModel";
+import { requireLeague } from "./leagues";
 import {
   gameDocToState,
   gameStateToPatch,
   loadGameOrThrow,
   publicGameView,
-} from "./lib/gamePersistence";
-import { requireKioskSession } from "./lib/sessions";
+} from "./gamePersistence";
 
 type DbCtx = QueryCtx | MutationCtx;
 

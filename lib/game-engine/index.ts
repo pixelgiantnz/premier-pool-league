@@ -1,4 +1,5 @@
 export {
+  callEightBall,
   cancelGame,
   confirmWin,
   forfeitGame,

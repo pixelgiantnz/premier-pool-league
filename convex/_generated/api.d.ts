@@ -9,7 +9,9 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as games from "../games.js";
 import type * as leagues from "../leagues.js";
+import type * as lib_gameHelpers from "../lib/gameHelpers.js";
 import type * as lib_gamePersistence from "../lib/gamePersistence.js";
 import type * as lib_gameValidators from "../lib/gameValidators.js";
 import type * as lib_leagues from "../lib/leagues.js";
@@ -28,7 +30,9 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  games: typeof games;
   leagues: typeof leagues;
+  "lib/gameHelpers": typeof lib_gameHelpers;
   "lib/gamePersistence": typeof lib_gamePersistence;
   "lib/gameValidators": typeof lib_gameValidators;
   "lib/leagues": typeof lib_leagues;

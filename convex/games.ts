@@ -1,12 +1,14 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
+import type { GameState } from "../lib/game-engine";
 import {
   callEightBall,
   cancelGame,
   confirmWin,
   forfeitGame,
   recordShot,
-  startGame,
+  startGame as startGameEngine,
 } from "../lib/game-engine";
 import {
   assertNoActiveGame,
@@ -17,12 +19,13 @@ import {
   validateStartPlayers,
 } from "./lib/gameHelpers";
 import {
-  breakMethod,
-  pocketId,
-  shotKind,
+  breakMethod as breakMethodValidator,
+  pocketId as pocketIdValidator,
+  shotKind as shotKindValidator,
 } from "./lib/gameValidators";
 import { masterAdminQueryArgs } from "./lib/validators";
 import {
+  getSessionByToken,
   requireKioskSession,
   requireMasterAdminSession,
 } from "./lib/sessions";
@@ -46,7 +49,6 @@ async function requireLeagueReadSession(
   sessionToken: string,
   now: number,
 ) {
-  const { getSessionByToken } = await import("./lib/sessions");
   const session = await getSessionByToken(ctx, sessionToken, now);
   if (!session || !tierAllowsLeagueRead(session.tier as AccessTier)) {
     throw new Error("Viewer session required");
@@ -89,17 +91,24 @@ export const startGame = mutation({
     playerAId: v.id("players"),
     playerBId: v.id("players"),
     breakerId: v.id("players"),
-    breakMethod,
+    breakMethod: breakMethodValidator,
   },
   handler: async (
     ctx,
-    { sessionToken, leagueId, playerAId, playerBId, breakerId, breakMethod: method },
+    {
+      sessionToken,
+      leagueId,
+      playerAId,
+      playerBId,
+      breakerId,
+      breakMethod: method,
+    },
   ) => {
     await requireKioskSession(ctx, sessionToken, Date.now());
     await assertNoActiveGame(ctx);
     await validateStartPlayers(ctx, leagueId, playerAId, playerBId, breakerId);
 
-    const state = startGame({
+    const state: GameState = startGameEngine({
       leagueId,
       playerAId,
       playerBId,
@@ -132,9 +141,9 @@ export const startGame = mutation({
 export const recordGameShot = mutation({
   args: {
     ...kioskGameArgs,
-    kind: shotKind,
+    kind: shotKindValidator,
     ball: v.optional(v.number()),
-    pocket: v.optional(pocketId),
+    pocket: v.optional(pocketIdValidator),
   },
   handler: async (ctx, { sessionToken, gameId, kind, ball, pocket }) => {
     await requireKioskSession(ctx, sessionToken, Date.now());
@@ -149,7 +158,7 @@ export const callGameEightBall = mutation({
   args: {
     ...kioskGameArgs,
     playerId: v.id("players"),
-    pocket: pocketId,
+    pocket: pocketIdValidator,
   },
   handler: async (ctx, { sessionToken, gameId, playerId, pocket }) => {
     await requireKioskSession(ctx, sessionToken, Date.now());
