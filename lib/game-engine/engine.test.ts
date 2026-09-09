@@ -48,6 +48,13 @@ describe("startGame", () => {
     expect(game.breakMethod).toBe("chosen");
   });
 
+  it("records the opening Break event", () => {
+    const game = newGame(ALICE);
+    expect(game.events).toEqual([
+      { seq: 1, kind: "break", playerId: ALICE },
+    ]);
+  });
+
   it("rejects invalid breaker", () => {
     expect(() =>
       startGame({
@@ -127,6 +134,24 @@ describe("Assigned balls", () => {
     expect(game.phase).toBe("assigned");
   });
 
+  it("does not assign groups when Break ends with a foul", () => {
+    let game = recordShot(newGame(), { kind: "foul", ball: 2 });
+    expect(game.phase).toBe("open");
+    expect(getAssignedGroup(game, ALICE)).toBeNull();
+    expect(getAssignedGroup(game, BOB)).toBeNull();
+  });
+
+  it("allows multiple break pots before Break ends", () => {
+    let game = recordShot(newGame(), { kind: "pot", ball: 2 });
+    expect(game.phase).toBe("break");
+    game = recordShot(game, { kind: "pot", ball: 3 });
+    expect(game.phase).toBe("break");
+    expect(game.pottedBalls).toEqual([2, 3]);
+    game = recordShot(game, { kind: "miss" });
+    expect(game.phase).toBe("open");
+    expect(getAssignedGroup(game, ALICE)).toBeNull();
+  });
+
   it("potting eight on break loses Game", () => {
     const game = recordShot(newGame(), { kind: "pot", ball: 8 });
     expect(game.phase).toBe("completed");
@@ -181,6 +206,19 @@ describe("Eight-ball call and win", () => {
     });
     expect(game.outcome).toEqual({ kind: "win", winnerId: BOB });
   });
+
+  it("foul scratching on eight-ball loses Game", () => {
+    let game = gameReadyForEight();
+    game = callEightBall(game, ALICE, "bottomMiddle");
+    const lost = recordShot(game, { kind: "foul", ball: 8 });
+    expect(lost.outcome).toEqual({ kind: "win", winnerId: BOB });
+  });
+
+  it("foul while shooting at eight-ball loses Game", () => {
+    const game = gameReadyForEight();
+    const lost = recordShot(game, { kind: "foul", ball: 2 });
+    expect(lost.outcome).toEqual({ kind: "win", winnerId: BOB });
+  });
 });
 
 describe("Game outcomes", () => {
@@ -194,6 +232,39 @@ describe("Game outcomes", () => {
     const game = cancelGame(newGame());
     expect(game.outcome).toEqual({ kind: "cancel" });
     expect(game.countsTowardPairing).toBe(false);
+  });
+});
+
+describe("Game events", () => {
+  it("records shot and turn events with ball identity on fouls", () => {
+    let game = newGame();
+    game = recordShot(game, { kind: "foul", ball: 2 });
+    expect(game.events).toEqual([
+      { seq: 1, kind: "break", playerId: ALICE },
+      {
+        seq: 2,
+        kind: "shot",
+        playerId: ALICE,
+        shotKind: "foul",
+        ball: 2,
+      },
+      { seq: 3, kind: "turn", playerId: BOB },
+    ]);
+  });
+
+  it("records pots without a turn event when Turn continues", () => {
+    let game = newGame();
+    game = recordShot(game, { kind: "pot", ball: 2 });
+    expect(game.events).toEqual([
+      { seq: 1, kind: "break", playerId: ALICE },
+      {
+        seq: 2,
+        kind: "shot",
+        playerId: ALICE,
+        shotKind: "pot",
+        ball: 2,
+      },
+    ]);
   });
 });
 

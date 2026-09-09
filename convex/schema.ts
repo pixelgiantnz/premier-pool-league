@@ -3,6 +3,7 @@ import { v } from "convex/values";
 import {
   ballGroup,
   breakMethod,
+  gameEvent,
   gameOutcomeKind,
   gamePhase,
   pocketId,
@@ -80,6 +81,7 @@ export default defineSchema({
     outcomeWinnerId: v.optional(v.id("players")),
     countsTowardPairing: v.boolean(),
     isActive: v.boolean(),
+    events: v.optional(v.array(gameEvent)),
   })
     .index("by_isActive", ["isActive"])
     .index("by_league", ["leagueId"]),

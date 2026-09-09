@@ -2,11 +2,38 @@ import {
   getActivePlayer,
   isGameLocked,
   remainingBalls,
+  type GameEvent,
   type GameState,
 } from "../../lib/game-engine";
 import type { Doc, Id } from "../_generated/dataModel";
 
 type GameDoc = Doc<"games">;
+
+function eventsFromDoc(doc: GameDoc): GameEvent[] {
+  if (!doc.events) {
+    return [];
+  }
+
+  return doc.events.map((event) => ({
+    seq: event.seq,
+    kind: event.kind,
+    playerId: event.playerId,
+    shotKind: event.shotKind,
+    ball: event.ball,
+    pocket: event.pocket,
+  }));
+}
+
+function eventsToDoc(events: GameEvent[]): GameDoc["events"] {
+  return events.map((event) => ({
+    seq: event.seq,
+    kind: event.kind,
+    playerId: event.playerId as Id<"players">,
+    shotKind: event.shotKind,
+    ball: event.ball,
+    pocket: event.pocket,
+  }));
+}
 
 export function gameDocToState(doc: GameDoc): GameState {
   const assignments: GameState["assignments"] = {};
@@ -48,6 +75,7 @@ export function gameDocToState(doc: GameDoc): GameState {
       : null,
     outcome,
     countsTowardPairing: doc.countsTowardPairing,
+    events: eventsFromDoc(doc),
   };
 }
 
@@ -72,6 +100,7 @@ export function gameStateToPatch(state: GameState) {
         : undefined,
     countsTowardPairing: state.countsTowardPairing,
     isActive: state.phase !== "completed",
+    events: eventsToDoc(state.events),
   };
 }
 
@@ -91,6 +120,7 @@ export function publicGameView(doc: GameDoc, state: GameState) {
     pendingWin: state.pendingWin,
     outcome: state.outcome,
     countsTowardPairing: state.countsTowardPairing,
+    events: state.events,
     isLocked: isGameLocked(state),
     remainingBalls: remainingBalls(state),
   };

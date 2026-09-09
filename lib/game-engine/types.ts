@@ -14,6 +14,17 @@ export type PocketId =
 
 export type ShotKind = "pot" | "miss" | "foul";
 
+export type GameEventKind = "break" | "turn" | "shot";
+
+export interface GameEvent {
+  seq: number;
+  kind: GameEventKind;
+  playerId: PlayerId;
+  shotKind?: ShotKind;
+  ball?: number;
+  pocket?: PocketId;
+}
+
 export type GamePhase =
   | "break"
   | "open"
@@ -40,6 +51,7 @@ export interface GameState {
   pendingWin: { winnerId: PlayerId } | null;
   outcome: GameOutcome | null;
   countsTowardPairing: boolean;
+  events: GameEvent[];
 }
 
 export interface StartGameParams {

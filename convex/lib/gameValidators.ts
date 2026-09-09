@@ -23,6 +23,21 @@ export const gamePhase = v.union(
 
 export const shotKind = v.union(v.literal("pot"), v.literal("miss"), v.literal("foul"));
 
+export const gameEventKind = v.union(
+  v.literal("break"),
+  v.literal("turn"),
+  v.literal("shot"),
+);
+
+export const gameEvent = v.object({
+  seq: v.number(),
+  kind: gameEventKind,
+  playerId: v.id("players"),
+  shotKind: v.optional(shotKind),
+  ball: v.optional(v.number()),
+  pocket: v.optional(pocketId),
+});
+
 export const gameOutcomeKind = v.union(
   v.literal("win"),
   v.literal("forfeit"),

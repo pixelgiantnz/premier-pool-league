@@ -9,12 +9,14 @@ import { GameEngineError } from "./errors";
 import type {
   BallGroup,
   BreakMethod,
+  GameEvent,
   GameOutcome,
   GamePhase,
   GameState,
   PlayerId,
   PocketId,
   RecordShotParams,
+  ShotKind,
   StartGameParams,
 } from "./types";
 
@@ -60,6 +62,59 @@ function hasClearedAssignedBalls(state: GameState, playerId: PlayerId): boolean 
   const group = assignmentFor(state, playerId);
   if (!group) return false;
   return ballsForGroup(group).every((ball) => state.pottedBalls.includes(ball));
+}
+
+function appendEvent(
+  state: GameState,
+  event: Omit<GameEvent, "seq">,
+): GameState {
+  return {
+    ...state,
+    events: [...state.events, { seq: state.events.length + 1, ...event }],
+  };
+}
+
+function recordShotEvents(
+  before: GameState,
+  after: GameState,
+  params: RecordShotParams,
+): GameState {
+  const shooter = before.activePlayerId;
+  let next = appendEvent(after, {
+    kind: "shot",
+    playerId: shooter,
+    shotKind: params.kind,
+    ball: params.ball,
+    pocket: params.pocket,
+  });
+
+  if (
+    next.phase !== "completed" &&
+    next.activePlayerId !== shooter
+  ) {
+    next = appendEvent(next, {
+      kind: "turn",
+      playerId: next.activePlayerId,
+    });
+  }
+
+  return next;
+}
+
+function isShootingAtEight(state: GameState): boolean {
+  return (
+    groupsAssigned(state) &&
+    hasClearedAssignedBalls(state, state.activePlayerId)
+  );
+}
+
+function isLegalOpenTablePot(state: GameState, ball: number): boolean {
+  if (state.phase !== "open" || groupsAssigned(state)) {
+    return false;
+  }
+
+  const group = ballGroupForNumber(ball);
+  return group === "solids" || group === "stripes";
 }
 
 function passTurn(state: GameState): GameState {
@@ -142,6 +197,10 @@ function handlePot(state: GameState, ball: number, pocket?: PocketId): GameState
   }
 
   if (next.phase === "open" && !groupsAssigned(next)) {
+    if (!isLegalOpenTablePot(state, ball)) {
+      return passTurn(next);
+    }
+
     next = assignGroupsFromPot(next, potterId, ball);
     const ownGroup = next.assignments[potterId];
     if (ownGroup && ballGroupForNumber(ball) === ownGroup) {
@@ -228,6 +287,7 @@ export function startGame(params: StartGameParams): GameState {
     pendingWin: null,
     outcome: null,
     countsTowardPairing: false,
+    events: [{ seq: 1, kind: "break", playerId: breakerId }],
   };
 }
 
@@ -280,12 +340,29 @@ export function recordShot(
 ): GameState {
   assertActive(state);
 
+  let next: GameState;
+
   if (params.kind === "pot") {
     if (params.ball === undefined) {
       throw new GameEngineError("Ball is required for a pot");
     }
 
-    return handlePot(state, params.ball, params.pocket);
+    next = handlePot(state, params.ball, params.pocket);
+  } else {
+    next = handleMissOrFoul(state, params);
+  }
+
+  return recordShotEvents(state, next, params);
+}
+
+function handleMissOrFoul(
+  state: GameState,
+  params: RecordShotParams,
+): GameState {
+  if (params.kind === "foul") {
+    if (params.ball === 8 || isShootingAtEight(state)) {
+      return completeLossOnEight(state, state.activePlayerId);
+    }
   }
 
   let next = state;
@@ -327,4 +404,4 @@ export function cancelGame(state: GameState): GameState {
   return completeGame(state, { kind: "cancel" }, false);
 }
 
-export type { BreakMethod, GameOutcome, GamePhase, GameState, PocketId };
+export type { BreakMethod, GameEvent, GameOutcome, GamePhase, GameState, PocketId, ShotKind };

@@ -13,6 +13,8 @@ export {
 export type {
   BallGroup,
   BreakMethod,
+  GameEvent,
+  GameEventKind,
   GameOutcome,
   GamePhase,
   GameState,

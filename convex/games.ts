@@ -1,6 +1,5 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import type { Id } from "./_generated/dataModel";
 import type { GameState } from "../lib/game-engine";
 import {
   callEightBall,
@@ -18,6 +17,7 @@ import {
   publicGameView,
   validateStartPlayers,
 } from "./lib/gameHelpers";
+import { gameStateToPatch } from "./lib/gamePersistence";
 import {
   breakMethod as breakMethodValidator,
   pocketId as pocketIdValidator,
@@ -122,11 +122,7 @@ export const startGame = mutation({
       playerBId,
       breakerId,
       breakMethod: method,
-      phase: state.phase,
-      activePlayerId: state.activePlayerId as Id<"players">,
-      pottedBalls: state.pottedBalls,
-      countsTowardPairing: state.countsTowardPairing,
-      isActive: true,
+      ...gameStateToPatch(state),
     });
 
     const doc = await ctx.db.get(gameId);
