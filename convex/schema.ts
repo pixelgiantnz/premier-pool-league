@@ -82,6 +82,7 @@ export default defineSchema({
     countsTowardPairing: v.boolean(),
     isActive: v.boolean(),
     events: v.optional(v.array(gameEvent)),
+    completedAt: v.optional(v.number()),
   })
     .index("by_isActive", ["isActive"])
     .index("by_league", ["leagueId"]),

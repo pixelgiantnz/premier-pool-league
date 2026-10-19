@@ -9,7 +9,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 
 type GameDoc = Doc<"games">;
 
-function eventsFromDoc(doc: GameDoc): GameEvent[] {
+export function eventsFromDoc(doc: GameDoc): GameEvent[] {
   if (!doc.events) {
     return [];
   }
@@ -79,7 +79,10 @@ export function gameDocToState(doc: GameDoc): GameState {
   };
 }
 
-export function gameStateToPatch(state: GameState) {
+export function gameStateToPatch(
+  state: GameState,
+  options?: { completedAt?: number },
+) {
   return {
     phase: state.phase,
     activePlayerId: state.activePlayerId as Id<"players">,
@@ -101,6 +104,8 @@ export function gameStateToPatch(state: GameState) {
     countsTowardPairing: state.countsTowardPairing,
     isActive: state.phase !== "completed",
     events: eventsToDoc(state.events),
+    completedAt:
+      state.phase === "completed" ? options?.completedAt : undefined,
   };
 }
 

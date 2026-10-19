@@ -43,7 +43,13 @@ export async function persistGameState(
   gameId: Id<"games">,
   state: ReturnType<typeof gameDocToState>,
 ) {
-  await ctx.db.patch(gameId, gameStateToPatch(state));
+  const existing = await ctx.db.get(gameId);
+  const completedAt =
+    state.phase === "completed"
+      ? (existing?.completedAt ?? Date.now())
+      : undefined;
+
+  await ctx.db.patch(gameId, gameStateToPatch(state, { completedAt }));
   const doc = await ctx.db.get(gameId);
   if (!doc) {
     throw new Error("Game not found");
