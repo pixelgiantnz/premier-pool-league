@@ -25,6 +25,24 @@ function win(
   };
 }
 
+function forfeit(
+  playerAId: string,
+  playerBId: string,
+  winnerId: string,
+  completedAt: number,
+): OfficialGameRecord {
+  return {
+    gameId: `forfeit-${completedAt}`,
+    leagueId: LEAGUE,
+    playerAId,
+    playerBId,
+    outcome: { kind: "forfeit", winnerId },
+    countsTowardPairing: true,
+    completedAt,
+    events: [],
+  };
+}
+
 describe("buildLeagueTable", () => {
   it("ranks Players by win count", () => {
     const roster = [ALICE, BOB, CAROL];
@@ -40,6 +58,17 @@ describe("buildLeagueTable", () => {
       true,
     );
     expect(table.map((row) => row.playerId)).toEqual([ALICE, BOB, CAROL]);
+  });
+
+  it("counts Forfeit outcomes toward W/L like a Win", () => {
+    const roster = [ALICE, BOB];
+    const records = [forfeit(ALICE, BOB, BOB, 1)];
+
+    const table = buildLeagueTable(roster, records);
+    expect(table).toEqual([
+      { playerId: BOB, wins: 1, losses: 0, winStreak: 1, rank: 1 },
+      { playerId: ALICE, wins: 0, losses: 1, winStreak: 0, rank: 2 },
+    ]);
   });
 
   it("ignores Cancelled Games for standings", () => {

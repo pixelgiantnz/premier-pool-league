@@ -33,17 +33,11 @@ function countPotsByPlayer(
 }
 
 function favouriteBall(counts: Map<number, number>): number | null {
-  let bestBall: number | null = null;
-  let bestCount = 0;
+  const ranked = [...counts.entries()]
+    .filter(([, count]) => count > 0)
+    .sort((a, b) => b[1] - a[1] || a[0] - b[0]);
 
-  for (const [ball, count] of counts) {
-    if (count > bestCount) {
-      bestBall = ball;
-      bestCount = count;
-    }
-  }
-
-  return bestBall;
+  return ranked[0]?.[0] ?? null;
 }
 
 export function buildPlayerStats(
@@ -87,7 +81,7 @@ export function buildPlayerStats(
     }
   }
 
-  const potCounts = countPotsByPlayer(playerId, records);
+  const potCounts = countPotsByPlayer(playerId, official);
 
   return {
     playerId,

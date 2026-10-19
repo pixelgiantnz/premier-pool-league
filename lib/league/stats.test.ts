@@ -43,6 +43,7 @@ describe("buildPlayerStats", () => {
       gamesPlayed: 1,
       wins: 1,
       losses: 0,
+      winStreak: 1,
       fouls: 1,
       misses: 0,
       ballsPotted: 1,
@@ -52,10 +53,36 @@ describe("buildPlayerStats", () => {
       gamesPlayed: 1,
       wins: 0,
       losses: 1,
+      winStreak: 0,
       fouls: 0,
       misses: 1,
       ballsPotted: 2,
       favouriteBall: 10,
     });
+    expect(alice.winStreak).toBe(1);
+  });
+
+  it("ignores Cancelled Game Shot events for favourite ball", () => {
+    const records: OfficialGameRecord[] = [
+      gameWithEvents(ALICE, 1, [
+        { seq: 1, kind: "shot", playerId: ALICE, shotKind: "pot", ball: 3 },
+      ]),
+      {
+        gameId: "cancelled",
+        leagueId: LEAGUE,
+        playerAId: ALICE,
+        playerBId: BOB,
+        outcome: { kind: "cancel" },
+        countsTowardPairing: false,
+        completedAt: 2,
+        events: [
+          { seq: 1, kind: "shot", playerId: ALICE, shotKind: "pot", ball: 15 },
+        ],
+      },
+    ];
+
+    const alice = buildPlayerStats(ALICE, records);
+    expect(alice.favouriteBall).toBe(3);
+    expect(alice.ballsPotted).toBe(1);
   });
 });

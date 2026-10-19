@@ -19,11 +19,11 @@ export const masterAdminQueryArgs = {
   now: v.number(),
 };
 
+const playerDisplayFields = playerSummaryValidator.omit("_id", "blurb");
+
 export const leagueTableRowValidator = v.object({
   playerId: v.id("players"),
-  displayName: v.string(),
-  nickname: v.string(),
-  avatar: v.string(),
+  ...playerDisplayFields.fields,
   wins: v.number(),
   losses: v.number(),
   winStreak: v.number(),
@@ -32,9 +32,7 @@ export const leagueTableRowValidator = v.object({
 
 export const playerStatsValidator = v.object({
   playerId: v.id("players"),
-  displayName: v.string(),
-  nickname: v.string(),
-  avatar: v.string(),
+  ...playerDisplayFields.fields,
   gamesPlayed: v.number(),
   wins: v.number(),
   losses: v.number(),

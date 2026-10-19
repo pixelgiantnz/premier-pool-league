@@ -25,14 +25,10 @@ import {
 } from "./lib/gameValidators";
 import { masterAdminQueryArgs } from "./lib/validators";
 import {
-  getSessionByToken,
   requireKioskSession,
+  requireLeagueReadSession,
   requireMasterAdminSession,
 } from "./lib/sessions";
-import {
-  tierAllowsLeagueRead,
-  type AccessTier,
-} from "../lib/auth/tiers";
 
 const readSessionArgs = {
   sessionToken: v.string(),
@@ -43,18 +39,6 @@ const kioskGameArgs = {
   sessionToken: v.string(),
   gameId: v.id("games"),
 };
-
-async function requireLeagueReadSession(
-  ctx: Parameters<typeof requireKioskSession>[0],
-  sessionToken: string,
-  now: number,
-) {
-  const session = await getSessionByToken(ctx, sessionToken, now);
-  if (!session || !tierAllowsLeagueRead(session.tier as AccessTier)) {
-    throw new Error("Viewer session required");
-  }
-  return session;
-}
 
 export const getActiveGame = query({
   args: readSessionArgs,
