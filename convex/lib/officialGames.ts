@@ -1,7 +1,7 @@
 import type { GameOutcome } from "../../lib/game-engine";
 import type { OfficialGameRecord } from "../../lib/league";
 import type { Doc, Id } from "../_generated/dataModel";
-import type { QueryCtx } from "../_generated/server";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { eventsFromDoc } from "./gamePersistence";
 
 type GameDoc = Doc<"games">;
@@ -40,7 +40,7 @@ export function gameDocToOfficialRecord(doc: GameDoc): OfficialGameRecord | null
 }
 
 export async function loadOfficialGamesForLeague(
-  ctx: QueryCtx,
+  ctx: QueryCtx | MutationCtx,
   leagueId: Id<"leagues">,
 ): Promise<OfficialGameRecord[]> {
   const games = await ctx.db

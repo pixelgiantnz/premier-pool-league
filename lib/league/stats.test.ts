@@ -62,6 +62,66 @@ describe("buildPlayerStats", () => {
     expect(alice.winStreak).toBe(1);
   });
 
+  const forfeit = (winnerId: string, completedAt: number): OfficialGameRecord => ({
+    gameId: `forfeit-${completedAt}`,
+    leagueId: LEAGUE,
+    playerAId: ALICE,
+    playerBId: BOB,
+    outcome: { kind: "forfeit", winnerId },
+    countsTowardPairing: true,
+    completedAt,
+    events: [],
+  });
+
+  const pot = (seq: number, ball: number) => ({
+    seq,
+    kind: "shot" as const,
+    playerId: ALICE,
+    shotKind: "pot" as const,
+    ball,
+  });
+
+  const aggregateScenarios: Array<{
+    name: string;
+    records: OfficialGameRecord[];
+    expected: Partial<ReturnType<typeof buildPlayerStats>>;
+  }> = [
+    {
+      name: "no Games yields zeroed stats",
+      records: [],
+      expected: {
+        gamesPlayed: 0,
+        wins: 0,
+        losses: 0,
+        winStreak: 0,
+        ballsPotted: 0,
+        favouriteBall: null,
+      },
+    },
+    {
+      name: "Forfeits count as Games played with W/L",
+      records: [gameWithEvents(ALICE, 1, []), forfeit(BOB, 2), forfeit(ALICE, 3)],
+      expected: { gamesPlayed: 3, wins: 2, losses: 1, winStreak: 1 },
+    },
+    {
+      name: "favourite ball ties break to the lowest ball number",
+      records: [gameWithEvents(ALICE, 1, [pot(1, 7), pot(2, 2)])],
+      expected: { ballsPotted: 2, favouriteBall: 2 },
+    },
+    {
+      name: "favourite ball is the most potted across Games",
+      records: [
+        gameWithEvents(ALICE, 1, [pot(1, 2), pot(2, 6)]),
+        gameWithEvents(BOB, 2, [pot(1, 6)]),
+      ],
+      expected: { gamesPlayed: 2, ballsPotted: 3, favouriteBall: 6 },
+    },
+  ];
+
+  it.each(aggregateScenarios)("$name", ({ records, expected }) => {
+    expect(buildPlayerStats(ALICE, records)).toMatchObject(expected);
+  });
+
   it("ignores Cancelled Game Shot events for favourite ball", () => {
     const records: OfficialGameRecord[] = [
       gameWithEvents(ALICE, 1, [

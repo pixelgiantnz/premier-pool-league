@@ -1,6 +1,8 @@
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import type { Id } from "../_generated/dataModel";
+import { hasRemainingPairingSlot } from "../../lib/league";
 import { requireLeague } from "./leagues";
+import { loadOfficialGamesForLeague } from "./officialGames";
 import {
   gameDocToState,
   gameStateToPatch,
@@ -64,7 +66,7 @@ export async function validateStartPlayers(
   playerBId: Id<"players">,
   breakerId: Id<"players">,
 ) {
-  await requireLeague(ctx, leagueId);
+  const league = await requireLeague(ctx, leagueId);
 
   if (playerAId === playerBId) {
     throw new Error("A Game requires two different Players");
@@ -76,6 +78,11 @@ export async function validateStartPlayers(
 
   if (breakerId !== playerAId && breakerId !== playerBId) {
     throw new Error("Breaker must be one of the Game Players");
+  }
+
+  const records = await loadOfficialGamesForLeague(ctx, leagueId);
+  if (!hasRemainingPairingSlot(records, playerAId, playerBId, league.format)) {
+    throw new Error("Pairing cap reached for these Players");
   }
 }
 
