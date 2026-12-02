@@ -1,5 +1,15 @@
 export type AccessTier = "none" | "viewer" | "kiosk" | "masterAdmin";
 
+export const SESSION_REQUIRED_ERRORS = {
+  leagueRead: "Viewer session required",
+  kiosk: "Kiosk session required",
+  masterAdmin: "Master Admin session required",
+} as const;
+
+export function isSessionRequiredError(data: unknown): boolean {
+  return Object.values(SESSION_REQUIRED_ERRORS).some((message) => message === data);
+}
+
 export function tierAllowsLeagueRead(tier: AccessTier): boolean {
   return tier === "viewer" || tier === "kiosk" || tier === "masterAdmin";
 }

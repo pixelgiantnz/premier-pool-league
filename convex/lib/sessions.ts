@@ -1,5 +1,7 @@
+import { ConvexError } from "convex/values";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import {
+  SESSION_REQUIRED_ERRORS,
   tierAllowsLeagueRead,
   tierAllowsMasterAdminActions,
   tierAllowsKioskRecord,
@@ -35,7 +37,7 @@ export async function requireMasterAdminSession(
     !session ||
     !tierAllowsMasterAdminActions(session.tier as AccessTier)
   ) {
-    throw new Error("Master Admin session required");
+    throw new ConvexError(SESSION_REQUIRED_ERRORS.masterAdmin);
   }
   return session;
 }
@@ -47,7 +49,7 @@ export async function requireKioskSession(
 ) {
   const session = await getSessionByToken(ctx, token, now);
   if (!session || !tierAllowsKioskRecord(session.tier as AccessTier)) {
-    throw new Error("Kiosk session required");
+    throw new ConvexError(SESSION_REQUIRED_ERRORS.kiosk);
   }
   return session;
 }
@@ -59,7 +61,7 @@ export async function requireLeagueReadSession(
 ) {
   const session = await getSessionByToken(ctx, token, now);
   if (!session || !tierAllowsLeagueRead(session.tier as AccessTier)) {
-    throw new Error("Viewer session required");
+    throw new ConvexError(SESSION_REQUIRED_ERRORS.leagueRead);
   }
   return session;
 }

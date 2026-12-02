@@ -56,6 +56,25 @@ export const getActiveGame = query({
   },
 });
 
+export const getActiveGameForLeague = query({
+  args: {
+    ...readSessionArgs,
+    leagueId: v.id("leagues"),
+  },
+  handler: async (ctx, { sessionToken, now, leagueId }) => {
+    await requireLeagueReadSession(ctx, sessionToken, now);
+
+    const active = await ctx.db
+      .query("games")
+      .withIndex("by_isActive", (q) => q.eq("isActive", true))
+      .first();
+
+    if (!active || active.leagueId !== leagueId) return null;
+
+    return publicGameView(active, gameDocToState(active));
+  },
+});
+
 export const getGame = query({
   args: {
     ...readSessionArgs,

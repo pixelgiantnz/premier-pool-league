@@ -103,6 +103,76 @@ describe("games API", () => {
     ).rejects.toThrow(/already in progress/);
   });
 
+  async function seedActiveGame(t: ReturnType<typeof convexTest>) {
+    return t.run(async (ctx) => {
+      const leagueId = await ctx.db.insert("leagues", {
+        name: "Office",
+        format: "singleRoundRobin",
+        status: "active",
+      });
+      const otherLeagueId = await ctx.db.insert("leagues", {
+        name: "Warehouse",
+        format: "singleRoundRobin",
+        status: "active",
+      });
+      const playerAId = await ctx.db.insert("players", {
+        displayName: "Alice",
+        nickname: "ace",
+        avatar: "🎱",
+      });
+      const playerBId = await ctx.db.insert("players", {
+        displayName: "Bob",
+        nickname: "break",
+        avatar: "🎱",
+      });
+      const gameId = await ctx.db.insert("games", {
+        leagueId,
+        playerAId,
+        playerBId,
+        breakerId: playerAId,
+        breakMethod: "chosen",
+        phase: "break",
+        activePlayerId: playerAId,
+        pottedBalls: [],
+        countsTowardPairing: false,
+        isActive: true,
+        events: [{ seq: 1, kind: "break", playerId: playerAId }],
+      });
+      await ctx.db.insert("sessions", {
+        token: "viewer-token",
+        tier: "viewer",
+        expiresAt: Date.now() + 60_000,
+      });
+      return { leagueId, otherLeagueId, gameId };
+    });
+  }
+
+  it("getActiveGameForLeague returns the active Game in that League", async () => {
+    const t = convexTest(schema, modules);
+    const { leagueId, gameId } = await seedActiveGame(t);
+
+    const game = await t.query(api.games.getActiveGameForLeague, {
+      sessionToken: "viewer-token",
+      now: Date.now(),
+      leagueId,
+    });
+
+    expect(game).toMatchObject({ _id: gameId, leagueId, phase: "break" });
+  });
+
+  it("getActiveGameForLeague returns null when the active Game is in another League", async () => {
+    const t = convexTest(schema, modules);
+    const { otherLeagueId } = await seedActiveGame(t);
+
+    const game = await t.query(api.games.getActiveGameForLeague, {
+      sessionToken: "viewer-token",
+      now: Date.now(),
+      leagueId: otherLeagueId,
+    });
+
+    expect(game).toBeNull();
+  });
+
   const pairingCapScenarios: Array<{
     name: string;
     format: "singleRoundRobin" | "doubleRoundRobin";

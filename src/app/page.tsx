@@ -23,8 +23,8 @@ export default async function HomePage() {
         </p>
         <h1 className="mt-3 text-4xl font-semibold">Premier Pool League</h1>
         <p className="mt-4 max-w-2xl text-white/70">
-          League content arrives in later tracer tickets. This page confirms
-          your session tier and protects league routes behind authentication.
+          Live League pages are available at /leagues/&lt;league id&gt;. A
+          League picker arrives in a later tracer ticket.
         </p>
 
         <div className="mt-8 grid gap-4 md:grid-cols-3">

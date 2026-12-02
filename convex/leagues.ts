@@ -3,7 +3,10 @@ import { mutation, query } from "./_generated/server";
 import { leagueFormat } from "./schema";
 import { MAX_ADMIN_LIST_ROWS } from "./lib/limits";
 import { requireLeague } from "./lib/leagues";
-import { requireMasterAdminSession } from "./lib/sessions";
+import {
+  requireLeagueReadSession,
+  requireMasterAdminSession,
+} from "./lib/sessions";
 import {
   leagueSummaryValidator,
   masterAdminQueryArgs,
@@ -35,6 +38,27 @@ export const getLeague = query({
   returns: leagueSummaryValidator,
   handler: async (ctx, { sessionToken, now, leagueId }) => {
     await requireMasterAdminSession(ctx, sessionToken, now);
+
+    const league = await requireLeague(ctx, leagueId);
+
+    return {
+      _id: league._id,
+      name: league.name,
+      format: league.format,
+      status: league.status,
+    };
+  },
+});
+
+export const getLeagueSummary = query({
+  args: {
+    sessionToken: v.string(),
+    now: v.number(),
+    leagueId: v.id("leagues"),
+  },
+  returns: leagueSummaryValidator,
+  handler: async (ctx, { sessionToken, now, leagueId }) => {
+    await requireLeagueReadSession(ctx, sessionToken, now);
 
     const league = await requireLeague(ctx, leagueId);
 
