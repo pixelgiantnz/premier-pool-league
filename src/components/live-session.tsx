@@ -12,6 +12,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -59,10 +60,25 @@ export function useLiveQuery<
     throw new Error("useLiveQuery must be used inside LiveSessionProvider");
   }
 
-  return useQuery(
+  const result = useQuery(
     query,
     ...([{ ...args, ...session }] as OptionalRestArgsOrSkip<Query>),
   );
+
+  // A `now` tick re-subscribes and briefly yields undefined; keep showing the
+  // previous result for the same args so the view doesn't flash to loading.
+  const argsKey = JSON.stringify(args);
+  const last = useRef<{ argsKey: string; value: FunctionReturnType<Query> }>(
+    null,
+  );
+  if (result !== undefined) {
+    last.current = { argsKey, value: result };
+  }
+  return result ?? (last.current?.argsKey === argsKey ? last.current.value : undefined);
+}
+
+function isSessionExpiredError(error: Error): boolean {
+  return error instanceof ConvexError && isSessionRequiredError(error.data);
 }
 
 class SessionExpiryBoundary extends Component<
@@ -76,7 +92,7 @@ class SessionExpiryBoundary extends Component<
   }
 
   componentDidCatch(error: Error) {
-    if (error instanceof ConvexError && isSessionRequiredError(error.data)) {
+    if (isSessionExpiredError(error)) {
       const next = encodeURIComponent(window.location.pathname);
       window.location.assign(`/gate?next=${next}`);
     }
@@ -90,7 +106,7 @@ class SessionExpiryBoundary extends Component<
       <div className="mx-auto max-w-xl px-6 py-16 text-center">
         <p className="text-lg font-semibold">Live data is unavailable</p>
         <p className="mt-2 text-sm text-white/60">
-          {error instanceof ConvexError && isSessionRequiredError(error.data)
+          {isSessionExpiredError(error)
             ? "Your session has ended. Redirecting to sign in…"
             : "Something went wrong loading this League."}
         </p>

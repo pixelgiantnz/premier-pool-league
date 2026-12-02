@@ -8,14 +8,14 @@ import { useLiveQuery } from "@/components/live-session";
 export function LiveLeagueView({ leagueId }: { leagueId: Id<"leagues"> }) {
   const league = useLiveQuery(api.leagues.getLeagueSummary, { leagueId });
   const table = useLiveQuery(api.leagueStandings.getLeagueTable, { leagueId });
-  const stats = useLiveQuery(api.leagueStandings.getLeaguePlayerStats, {
+  const playerStats = useLiveQuery(api.leagueStandings.getLeaguePlayerStats, {
     leagueId,
   });
   const activeGame = useLiveQuery(api.games.getActiveGameForLeague, {
     leagueId,
   });
 
-  if (!league || !table || !stats || activeGame === undefined) {
+  if (!league || !table || !playerStats || activeGame === undefined) {
     return (
       <main className="mx-auto max-w-5xl px-6 py-10" aria-busy>
         <div className="h-8 w-64 animate-pulse rounded bg-white/10" />
@@ -48,7 +48,7 @@ export function LiveLeagueView({ leagueId }: { leagueId: Id<"leagues"> }) {
           <p className="mt-1 text-sm text-white/60">
             {activeGame.activePlayerId &&
               `At the table: ${nameById.get(activeGame.activePlayerId)} · `}
-            {15 - activeGame.remainingBalls.length} balls potted
+            {activeGame.pottedBalls.length} balls potted
           </p>
         </section>
       )}
@@ -99,7 +99,7 @@ export function LiveLeagueView({ leagueId }: { leagueId: Id<"leagues"> }) {
             </tr>
           </thead>
           <tbody>
-            {stats.map((row) => (
+            {playerStats.map((row) => (
               <tr key={row.playerId} className="border-t border-white/10">
                 <td className="py-3 pr-4">{row.displayName}</td>
                 <td className="py-3 pr-4">{row.gamesPlayed}</td>
