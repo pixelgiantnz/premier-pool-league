@@ -121,6 +121,7 @@ function passTurn(state: GameState): GameState {
   return {
     ...state,
     activePlayerId: opponentId(state, state.activePlayerId),
+    calledEight: null,
   };
 }
 

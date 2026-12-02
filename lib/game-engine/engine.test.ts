@@ -214,6 +214,28 @@ describe("Eight-ball call and win", () => {
     expect(lost.outcome).toEqual({ kind: "win", winnerId: BOB });
   });
 
+  it("clears the eight-ball call when the Turn passes", () => {
+    let game = gameReadyForEight();
+    game = callEightBall(game, ALICE, "bottomMiddle");
+    game = recordShot(game, { kind: "miss" });
+    expect(getActivePlayer(game)).toBe(BOB);
+    expect(game.calledEight).toBeNull();
+  });
+
+  it("potting eight on a later Turn without a fresh call loses Game", () => {
+    let game = gameReadyForEight();
+    game = callEightBall(game, ALICE, "bottomMiddle");
+    game = recordShot(game, { kind: "miss" });
+    game = recordShot(game, { kind: "miss" });
+    expect(getActivePlayer(game)).toBe(ALICE);
+    const lost = recordShot(game, {
+      kind: "pot",
+      ball: 8,
+      pocket: "bottomMiddle",
+    });
+    expect(lost.outcome).toEqual({ kind: "win", winnerId: BOB });
+  });
+
   it("foul while shooting at eight-ball loses Game", () => {
     const game = gameReadyForEight();
     const lost = recordShot(game, { kind: "foul", ball: 2 });
